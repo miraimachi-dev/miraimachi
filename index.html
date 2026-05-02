@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ミライマチ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --sky: #1a1f4e;
+      --sky2: #2d3a8c;
+      --gold: #ffd84d;
+      --green: #2ecc71;
+      --orange: #ff8c42;
+      --purple: #9b59b6;
+      --red: #e74c3c;
+      --card: rgba(255,255,255,0.07);
+      --card-border: rgba(255,255,255,0.15);
+      --text: #ffffff;
+      --text-soft: rgba(255,255,255,0.7);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: linear-gradient(160deg, var(--sky) 0%, var(--sky2) 100%);
+      min-height: 100vh;
+      color: var(--text);
+      padding: 20px 16px 40px;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦';
+      position: fixed;
+      top: 10px; left: 0; right: 0;
+      text-align: center;
+      font-size: 0.7em;
+      color: rgba(255,255,255,0.1);
+      letter-spacing: 12px;
+      pointer-events: none;
+    }
+    .header { text-align: center; padding: 20px 0 10px; }
+    .header h1 {
+      font-family: 'Nunito', sans-serif;
+      font-size: 2.4em; font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 0 20px rgba(255,216,77,0.4);
+      letter-spacing: 2px;
+    }
+    .header .subtitle { font-size: 0.9em; color: var(--text-soft); margin-top: 4px; }
+    #dayBadge {
+      display: inline-block;
+      background: var(--gold); color: var(--sky);
+      font-weight: 900; font-family: 'Nunito', sans-serif;
+      padding: 4px 16px; border-radius: 20px;
+      font-size: 0.95em; margin-top: 8px;
+    }
+
+    /* レベルバー */
+    .level-section {
+      max-width: 500px; margin: 16px auto 0;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 14px 18px;
+    }
+    .level-header {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 8px;
+    }
+    .level-title {
+      font-family: 'Nunito', sans-serif;
+      font-size: 1.1em; font-weight: 900; color: var(--gold);
+    }
+    .level-label { font-size: 0.8em; color: var(--text-soft); }
+    .xp-bar-bg {
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px; height: 10px; overflow: hidden;
+    }
+    .xp-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), #ffaa00);
+      border-radius: 10px;
+      transition: width 0.5s ease;
+    }
+    .level-unlock {
+      font-size: 0.78em; color: var(--text-soft);
+      margin-top: 6px; text-align: center;
+    }
+
+    .status-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; max-width: 500px; margin: 14px auto 0;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 12px 8px; text-align: center;
+    }
+    .stat-card .label { font-size: 0.75em; color: var(--text-soft); margin-bottom: 4px; }
+    .stat-card .value { font-family: 'Nunito', sans-serif; font-size: 1.5em; font-weight: 900; color: var(--gold); }
+    .stat-card .unit  { font-size: 0.7em; color: var(--text-soft); }
+
+    #news {
+      max-width: 500px; margin: 14px auto;
+      padding: 12px 18px; border-radius: 12px;
+      font-size: 1em; font-weight: 700; text-align: center;
+      transition: all 0.4s ease;
+    }
+    .news-good   { background: rgba(46,204,113,0.2); border: 1px solid #2ecc71; color: #7fffb0; }
+    .news-bad    { background: rgba(231,76,60,0.2);  border: 1px solid #e74c3c; color: #ffaaaa; }
+    .news-normal { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: var(--text-soft); }
+
+    .btn-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; max-width: 500px; margin: 14px auto 0;
+    }
+    .game-btn {
+      border: none; border-radius: 16px;
+      padding: 16px 12px; font-size: 1em; font-weight: 700;
+      font-family: 'Nunito', sans-serif;
+      cursor: pointer; color: white;
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative; overflow: hidden;
+    }
+    .game-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+    .game-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+    .game-btn:active:not(:disabled) { transform: translateY(1px); }
+    .game-btn::after {
+      content: ''; position: absolute;
+      top: 0; left: -100%; width: 60%; height: 100%;
+      background: rgba(255,255,255,0.15);
+      transform: skewX(-20deg); transition: left 0.4s;
+    }
+    .game-btn:hover:not(:disabled)::after { left: 150%; }
+    .btn-buy    { background: linear-gradient(135deg, #ff8c42, #e5702c); }
+    .btn-sell   { background: linear-gradient(135deg, #2ecc71, #1a9e5f); }
+    .btn-next   { background: linear-gradient(135deg, #3a7bd5, #2c5fbf); }
+    .btn-invest { background: linear-gradient(135deg, #9b59b6, #7d3c98); }
+    .btn-emoji  { font-size: 1.4em; display: block; margin-bottom: 2px; }
+    .btn-sub    { font-size: 0.72em; opacity: 0.85; font-family: 'Noto Sans JP', sans-serif; font-weight: 400; }
+    .locked-msg { font-size: 0.7em; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+    #message {
+      text-align: center; font-size: 1.1em; font-weight: 700;
+      min-height: 32px; margin: 12px 0;
+    }
+    .msg-pop { animation: msgPop 0.3s ease; }
+
+    .chart-card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 18px; padding: 20px;
+      max-width: 500px; margin: 16px auto 0;
+    }
+    .chart-card h2 { font-family: 'Nunito', sans-serif; font-size: 1.1em; color: var(--gold); margin-bottom: 14px; text-align: center; }
+    .mini-stats { display: flex; justify-content: space-around; margin-bottom: 14px; }
+    .mini-stat .ms-label { font-size: 0.72em; color: var(--text-soft); text-align: center; }
+    .mini-stat .ms-val   { font-family: 'Nunito', sans-serif; font-size: 1.2em; font-weight: 900; color: var(--gold); text-align: center; }
+
+    #resultBox {
+      display: none; max-width: 500px; margin: 12px auto;
+      background: rgba(255,216,77,0.1); border: 1px solid var(--gold);
+      border-radius: 14px; padding: 16px;
+      font-size: 1em; line-height: 2; white-space: pre-line; text-align: center;
+    }
+
+    /* レベルアップ演出 */
+    #levelUpOverlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.8); z-index: 300;
+      justify-content: center; align-items: center;
+      flex-direction: column;
+    }
+    #levelUpOverlay.active { display: flex; }
+    .levelup-box {
+      text-align: center;
+      animation: levelPop 0.5s ease;
+    }
+    .levelup-box .lu-emoji { font-size: 4em; }
+    .levelup-box h2 {
+      font-family: 'Nunito', sans-serif;
+      font-size: 2.5em; font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 0 30px rgba(255,216,77,0.8);
+      margin: 10px 0;
+    }
+    .levelup-box .lu-unlock {
+      font-size: 1.1em; color: #7fffb0;
+      margin-bottom: 20px;
+    }
+    .lu-btn {
+      background: var(--gold); color: var(--sky);
+      border: none; border-radius: 14px;
+      padding: 14px 32px; font-size: 1.1em;
+      font-weight: 900; font-family: 'Nunito', sans-serif;
+      cursor: pointer;
+    }
+
+    /* モーダル */
+    .modal {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7); z-index: 200;
+      justify-content: center; align-items: center;
+      backdrop-filter: blur(4px);
+    }
+    .modal.active { display: flex; }
+    .modal-box {
+      background: #1e2660; border: 1px solid var(--card-border);
+      border-radius: 20px; padding: 28px 24px;
+      width: 92%; max-width: 420px; color: var(--text);
+      animation: modalIn 0.3s ease;
+    }
+    .modal-box h2 { font-family: 'Nunito', sans-serif; text-align: center; color: var(--gold); font-size: 1.3em; margin-bottom: 16px; }
+    .modal-box label { display: block; font-size: 0.85em; color: var(--text-soft); margin: 12px 0 4px; }
+    .modal-box select,
+    .modal-box input {
+      width: 100%; padding: 10px 12px; font-size: 0.95em;
+      border-radius: 10px; border: 1px solid var(--card-border);
+      background: rgba(255,255,255,0.08); color: white;
+      font-family: 'Noto Sans JP', sans-serif;
+    }
+    .modal-box select option { background: #1e2660; color: white; }
+    .modal-buttons { display: flex; gap: 8px; margin-top: 18px; justify-content: center; flex-wrap: wrap; }
+    .mb { border: none; border-radius: 10px; padding: 11px 18px; font-size: 0.95em; font-weight: 700; cursor: pointer; color: white; font-family: 'Nunito', sans-serif; transition: transform 0.15s; }
+    .mb:hover { transform: translateY(-2px); }
+    .mb-purple { background: var(--purple); }
+    .mb-gray   { background: #666; }
+    .mb-green  { background: var(--green); }
+    .mb-orange { background: var(--orange); }
+    .mb-red    { background: var(--red); }
+    #pitchCard {
+      background: rgba(155,89,182,0.15); border: 1px solid var(--purple);
+      border-radius: 10px; padding: 12px; margin: 10px 0;
+      font-size: 0.9em; line-height: 1.8;
+    }
+
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(20px)}  to{opacity:1;transform:translateY(0)} }
+    @keyframes modalIn  { from{opacity:0;transform:scale(0.9)} to{opacity:1;transform:scale(1)} }
+    @keyframes msgPop   { 0%{transform:scale(0.8);opacity:0} 60%{transform:scale(1.1)} 100%{transform:scale(1);opacity:1} }
+    @keyframes levelPop { 0%{transform:scale(0.5);opacity:0} 70%{transform:scale(1.1)} 100%{transform:scale(1);opacity:1} }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🏙 ミライマチ</h1>
+    <div class="subtitle">あなたの街をそだてよう</div>
+    <div id="dayBadge">📅 1日目</div>
+  </div>
+
+  <!-- レベルバー -->
+  <div class="level-section">
+    <div class="level-header">
+      <div class="level-title">⭐ Lv.<span id="levelNum">1</span> <span id="levelName">見習い商人</span></div>
+      <div class="level-label">EXP <span id="xpCurrent">0</span> / <span id="xpNext">100</span></div>
+    </div>
+    <div class="xp-bar-bg"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+    <div class="level-unlock" id="levelUnlockHint">次のレベルで「銀行借入」が解放！</div>
+  </div>
+
+  <!-- ステータス -->
+  <div class="status-grid">
+    <div class="stat-card">
+      <div class="label">💰 所持金</div>
+      <div class="value" id="money">500</div>
+      <div class="unit">円</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">📦 在庫</div>
+      <div class="value" id="stock">0</div>
+      <div class="unit">個</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">🏷 売値</div>
+      <div class="value" id="price">100</div>
+      <div class="unit">円</div>
+    </div>
+  </div>
+
+  <div id="news" class="news-normal">📰 今日のニュースを確認しよう！</div>
+
+  <div class="btn-grid">
+    <button class="game-btn btn-buy" id="buyBtn" onclick="buyStock()">
+      <span class="btn-emoji">🛒</span>仕入れる
+      <div class="btn-sub">50円かかる</div>
+    </button>
+    <button class="game-btn btn-sell" id="sellBtn" onclick="sellStock()">
+      <span class="btn-emoji">🏪</span>売る
+      <div class="btn-sub">今の売値で販売</div>
+    </button>
+    <button class="game-btn btn-next" onclick="nextDay()">
+      <span class="btn-emoji">📅</span>次の日へ
+      <div class="btn-sub">市場が変わる</div>
+    </button>
+    <button class="game-btn btn-invest" id="investBtn" onclick="openInvestModal()">
+      <span class="btn-emoji">💌</span>投資申請
+      <div class="btn-sub" id="investSub">親にお願いする</div>
+    </button>
+  </div>
+
+  <div id="message"></div>
+  <div id="resultBox"></div>
+
+  <!-- グラフ -->
+  <div class="chart-card">
+    <h2>📊 成長記録</h2>
+    <div class="mini-stats">
+      <div class="mini-stat"><div class="ms-label">総利益</div><div class="ms-val" id="totalProfit">0</div></div>
+      <div class="mini-stat"><div class="ms-label">最高所持金</div><div class="ms-val" id="maxMoney">500</div></div>
+      <div class="mini-stat"><div class="ms-label">経過日数</div><div class="ms-val" id="dayCount">1</div></div>
+    </div>
+    <canvas id="moneyChart" height="130"></canvas>
+  </div>
+
+  <!-- レベルアップ演出 -->
+  <div id="levelUpOverlay">
+    <div class="levelup-box">
+      <div class="lu-emoji">🎉</div>
+      <h2>LEVEL UP！</h2>
+      <div id="luLevelText" style="font-size:1.3em;color:var(--gold);font-weight:900;margin-bottom:8px;"></div>
+      <div class="lu-unlock" id="luUnlockText"></div>
+      <button class="lu-btn" onclick="closeLevelUp()">つづける！</button>
+    </div>
+  </div>
+
+  <!-- 投資申請モーダル -->
+  <div class="modal" id="investModal">
+    <div class="modal-box">
+      <h2>💌 投資申請書を作ろう！</h2>
+      <label>📦 必要な金額</label>
+      <input type="number" id="requestAmount" placeholder="例：200" min="10" max="9999">
+      <label>🎯 理由を選ぼう</label>
+      <select id="requestReason">
+        <option value="新しい商品を仕入れてもっと稼ぎたい！">🛒 新しい商品を仕入れたい</option>
+        <option value="たくさん仕入れて一気に売りたい！">📦 大量仕入れで勝負したい</option>
+        <option value="前回失敗したけど次は絶対うまくやる！">🔥 前回の失敗を取り返したい</option>
+        <option value="良いニュースが来たので今がチャンスだと思う！">📈 チャンスが来たと感じた</option>
+      </select>
+      <label>🤝 お返しの約束</label>
+      <select id="requestReturn">
+        <option value="利益が出たら全額返します">💰 利益が出たら全額返す</option>
+        <option value="利益の半分をお返しします">💸 利益の半分を返す</option>
+        <option value="1週間以内に必ず返します">📅 1週間以内に返す</option>
+      </select>
+      <div id="pitchCard"></div>
+      <div class="modal-buttons">
+        <button class="mb mb-gray"   onclick="closeInvestModal()">やめる</button>
+        <button class="mb mb-purple" onclick="previewPitch()">📋 確認する</button>
+        <button class="mb mb-purple" id="sendBtn" style="display:none" onclick="sendPitch()">📨 送る！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 親モーダル -->
+  <div class="modal" id="parentModal">
+    <div class="modal-box">
+      <h2>👨‍👩‍👧 投資家ダッシュボード</h2>
+      <div id="parentPitchView"></div>
+      <label>💬 メッセージを送ろう</label>
+      <input type="text" id="parentMessage" placeholder="例：応援してるよ！頑張れ！">
+      <div class="modal-buttons">
+        <button class="mb mb-green"  onclick="parentDecide('承認')">👍 応援する</button>
+        <button class="mb mb-orange" onclick="parentDecide('条件付き')">🤝 半額応援</button>
+        <button class="mb mb-red"    onclick="parentDecide('見送り')">🌱 見守る</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // レベル定義
+    const LEVELS = [
+      { lv:1,  name:"見習い商人",   xpNeeded:100,  unlock:"銀行借入が解放されます" },
+      { lv:2,  name:"商店主",       xpNeeded:250,  unlock:"大量仕入れ（3個）が解放されます" },
+      { lv:3,  name:"プチ社長",     xpNeeded:500,  unlock:"投資申請の上限が上がります" },
+      { lv:4,  name:"本物の社長",   xpNeeded:900,  unlock:"株式投資モードが解放されます（近日公開）" },
+      { lv:5,  name:"実業家",       xpNeeded:1500, unlock:"会社設立モードが解放されます（近日公開）" },
+    ];
+
+    // セーブデータ読み込み
+    function loadGame() {
+      const saved = localStorage.getItem("miraiMachiSave");
+      if (saved) return JSON.parse(saved);
+      return {
+        money: 500, stock: 0, sellPrice: 100, day: 1,
+        totalProfit: 0, maxMoney: 500,
+        xp: 0, level: 1,
+        moneyHistory: [500], dayLabels: ["1日目"]
+      };
+    }
+
+    function saveGame() {
+      localStorage.setItem("miraiMachiSave", JSON.stringify({
+        money, stock, sellPrice, day,
+        totalProfit, maxMoney, xp, level,
+        moneyHistory, dayLabels
+      }));
+    }
+
+    // 状態初期化
+    let { money, stock, sellPrice, day, totalProfit, maxMoney, xp, level, moneyHistory, dayLabels } = loadGame();
+    let currentPitch = null;
+
+    const events = [
+      { text: "🔥 パンブーム到来！売値が上がった！", type: "good", priceChange: 50 },
+      { text: "📈 景気上昇！商品がよく売れる！", type: "good", priceChange: 30 },
+      { text: "⭐ SNSで話題に！人気急上昇！", type: "good", priceChange: 40 },
+      { text: "🌧 雨の日で客足が減った…", type: "bad", priceChange: -20 },
+      { text: "📉 不景気のニュース…売値が下がった", type: "bad", priceChange: -30 },
+      { text: "🏪 ライバル店が登場！競争が激化", type: "bad", priceChange: -20 },
+      { text: "😐 今日は普通の一日。変化なし。", type: "normal", priceChange: 0 },
+      { text: "😐 市場は落ち着いている。", type: "normal", priceChange: 0 },
+    ];
+
+    // グラフ
+    const ctx = document.getElementById("moneyChart").getContext("2d");
+    const moneyChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: [...dayLabels],
+        datasets: [{
+          label: "所持金",
+          data: [...moneyHistory],
+          borderColor: "#ffd84d",
+          backgroundColor: "rgba(255,216,77,0.1)",
+          borderWidth: 2.5, pointRadius: 4,
+          pointBackgroundColor: "#ffd84d",
+          fill: true, tension: 0.4
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: "rgba(255,255,255,0.5)", font:{size:10} }, grid: { color: "rgba(255,255,255,0.05)" } },
+          y: { ticks: { color: "rgba(255,255,255,0.5)", callback: v => v+"円" }, grid: { color: "rgba(255,255,255,0.05)" } }
+        }
+      }
+    });
+
+    function updateDisplay() {
+      document.getElementById("money").innerText = money;
+      document.getElementById("stock").innerText = stock;
+      document.getElementById("price").innerText = sellPrice;
+      document.getElementById("dayBadge").innerText = "📅 " + day + "日目";
+      document.getElementById("dayCount").innerText = day;
+    }
+
+    function updateChart() {
+      moneyChart.data.labels = [...dayLabels];
+      moneyChart.data.datasets[0].data = [...moneyHistory];
+      moneyChart.update();
+      if (money > maxMoney) maxMoney = money;
+      document.getElementById("totalProfit").innerText = totalProfit;
+      document.getElementById("maxMoney").innerText = maxMoney;
+    }
+
+    function updateLevelUI() {
+      const lv = LEVELS[Math.min(level - 1, LEVELS.length - 1)];
+      const nextLv = LEVELS[Math.min(level, LEVELS.length - 1)];
+      document.getElementById("levelNum").innerText = level;
+      document.getElementById("levelName").innerText = lv.name;
+      document.getElementById("xpCurrent").innerText = xp;
+      document.getElementById("xpNext").innerText = lv.xpNeeded;
+      const pct = Math.min((xp / lv.xpNeeded) * 100, 100);
+      document.getElementById("xpBar").style.width = pct + "%";
+      if (level < LEVELS.length) {
+        document.getElementById("levelUnlockHint").innerText = "次のレベルで「" + nextLv.unlock.split("が")[0] + "」が解放！";
+      } else {
+        document.getElementById("levelUnlockHint").innerText = "🎉 最高レベル達成！";
+      }
+    }
+
+    function addXP(amount) {
+      xp += amount;
+      const lv = LEVELS[Math.min(level - 1, LEVELS.length - 1)];
+      if (xp >= lv.xpNeeded && level < LEVELS.length) {
+        xp -= lv.xpNeeded;
+        level += 1;
+        const newLv = LEVELS[Math.min(level - 1, LEVELS.length - 1)];
+        document.getElementById("luLevelText").innerText = "Lv." + level + " " + newLv.name;
+        document.getElementById("luUnlockText").innerText = "🔓 " + newLv.unlock;
+        document.getElementById("levelUpOverlay").classList.add("active");
+      }
+      updateLevelUI();
+      saveGame();
+    }
+
+    function closeLevelUp() {
+      document.getElementById("levelUpOverlay").classList.remove("active");
+    }
+
+    function showMessage(msg, color) {
+      const el = document.getElementById("message");
+      el.innerText = msg; el.style.color = color;
+      el.classList.remove("msg-pop");
+      void el.offsetWidth;
+      el.classList.add("msg-pop");
+      setTimeout(() => { el.innerText = ""; }, 2500);
+    }
+
+    function buyStock() {
+      if (money < 50) { showMessage("💸 お金が足りません！", "#ff8888"); return; }
+      money -= 50; stock += 1;
+      updateDisplay(); saveGame();
+      showMessage("📦 仕入れました！ -50円", "#ff8c42");
+      addXP(5);
+    }
+
+    function sellStock() {
+      if (stock <= 0) { showMessage("⚠️ 在庫がありません！", "#ff8888"); return; }
+      const profit = sellPrice - 50;
+      stock -= 1; money += sellPrice; totalProfit += profit;
+      updateDisplay(); updateChart(); saveGame();
+      showMessage("🎉 売れました！ +" + sellPrice + "円（利益 +" + profit + "円）", "#2ecc71");
+      addXP(15);
+    }
+
+    function nextDay() {
+      day += 1; sellPrice = 100;
+      const event = events[Math.floor(Math.random() * events.length)];
+      sellPrice = Math.max(30, sellPrice + event.priceChange);
+      const newsEl = document.getElementById("news");
+      newsEl.innerText = event.text;
+      newsEl.className = "news-" + event.type;
+      moneyHistory.push(money); dayLabels.push(day + "日目");
+      updateDisplay(); updateChart(); saveGame();
+      showMessage("🌅 " + day + "日目が始まった！", "#ffd84d");
+      addXP(10);
+    }
+
+    function openInvestModal() {
+      document.getElementById("pitchCard").innerHTML = "";
+      document.getElementById("sendBtn").style.display = "none";
+      document.getElementById("requestAmount").value = "";
+      document.getElementById("investModal").classList.add("active");
+    }
+    function closeInvestModal() {
+      document.getElementById("investModal").classList.remove("active");
+    }
+    function previewPitch() {
+      const amount = document.getElementById("requestAmount").value;
+      const reason = document.getElementById("requestReason").value;
+      const ret    = document.getElementById("requestReturn").value;
+      if (!amount || amount <= 0) { alert("金額を入力してください！"); return; }
+      currentPitch = { amount, reason, ret };
+      document.getElementById("pitchCard").innerHTML =
+        `<strong>📋 申請書プレビュー</strong><br>
+        💰 希望額：${amount}円<br>
+        🎯 理由：${reason}<br>
+        🤝 約束：${ret}`;
+      document.getElementById("sendBtn").style.display = "inline-block";
+    }
+    function sendPitch() {
+      closeInvestModal();
+      document.getElementById("parentPitchView").innerHTML =
+        `<div style="background:rgba(155,89,182,0.2);border:1px solid #9b59b6;border-radius:10px;padding:12px;margin-bottom:12px;font-size:0.9em;line-height:1.8;">
+        <strong>📋 社長からの申請書</strong><br>
+        💰 希望額：${currentPitch.amount}円<br>
+        🎯 理由：${currentPitch.reason}<br>
+        🤝 約束：${currentPitch.ret}
+        </div>`;
+      document.getElementById("parentModal").classList.add("active");
+    }
+    function parentDecide(decision) {
+      const msg = document.getElementById("parentMessage").value || "頑張れ！";
+      document.getElementById("parentModal").classList.remove("active");
+      let resultText = "", resultColor = "";
+      if (decision === "承認") {
+        const amount = parseInt(currentPitch.amount);
+        money += amount; updateDisplay(); updateChart(); saveGame();
+        resultText = `✅ 投資家が応援してくれました！\n💰 ${amount}円 獲得！\n💬「${msg}」`;
+        resultColor = "#2ecc71";
+        addXP(20);
+      } else if (decision === "条件付き") {
+        const amount = Math.floor(parseInt(currentPitch.amount) / 2);
+        money += amount; updateDisplay(); updateChart(); saveGame();
+        resultText = `🤝 半額だけ応援してもらえました！\n💰 ${amount}円 獲得！\n💬「${msg}」`;
+        resultColor = "#ff8c42";
+        addXP(10);
+      } else {
+        resultText = `🌱 今回は見守ってもらいます。\n自己資金で頑張ろう！\n💬「${msg}」`;
+        resultColor = "rgba(255,255,255,0.8)";
+        addXP(5);
+      }
+      const box = document.getElementById("resultBox");
+      box.style.display = "block"; box.style.color = resultColor;
+      box.innerText = resultText;
+      setTimeout(() => { box.style.display = "none"; }, 5000);
+    }
+
+    // 初期表示
+    updateDisplay();
+    updateChart();
+    updateLevelUI();
+  </script>
+</body>
+</html>
